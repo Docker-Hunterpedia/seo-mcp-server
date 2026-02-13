@@ -1,9 +1,8 @@
 import * as Sentry from "@sentry/cloudflare";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Env } from "./types/env.js";
-import { authenticateRequest, getClientId } from "./middleware/auth.js";
+import { getClientId } from "./middleware/auth.js";
 import { checkRateLimit, applyRateLimitHeaders } from "./lib/rate-limiter.js";
-import { AuthenticationError } from "./lib/errors.js";
 import { createServer } from "./server.js";
 
 export default Sentry.withSentry(
@@ -101,18 +100,6 @@ async function handleMCPRequest(
       status: 204,
       headers: getCORSHeaders(url.origin),
     });
-  }
-
-  try {
-    authenticateRequest(request, env.API_AUTH_KEY);
-  } catch (error) {
-    if (error instanceof AuthenticationError) {
-      return new Response(JSON.stringify({ error: error.message }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    throw error;
   }
 
   const clientId = getClientId(request);
