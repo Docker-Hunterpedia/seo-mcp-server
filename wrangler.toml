@@ -1,5 +1,6 @@
 name = "seo-validation-server"
 main = "src/index.ts"
+account_id = "49e51bb64bb1230f1f35a468d415b700"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
