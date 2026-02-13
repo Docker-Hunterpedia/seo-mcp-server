@@ -1,0 +1,69 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build outputs
+dist/
+build/
+.output/
+*.js.map
+*.d.ts.map
+
+# TypeScript
+*.tsbuildinfo
+.tsbuildinfo
+
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# Wrangler (Cloudflare Workers)
+.wrangler/
+wrangler.toml.local
+.mf/
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE
+.vscode/settings.json
+.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+Thumbs.db
+.Spotlight-V100
+.Trashes
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Cache
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+.vercel/
+
+# Misc
+.history/
