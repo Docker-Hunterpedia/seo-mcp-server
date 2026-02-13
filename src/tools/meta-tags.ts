@@ -5,15 +5,8 @@ import {
   IssueSeverity,
   RecommendationPriority,
 } from "../types/validation.types.js";
-import { type MetaTag, Framework } from "../types/seo.types.js";
+import { Framework } from "../types/seo.types.js";
 import {
-  extractMetaTags,
-  extractTitle,
-  extractCanonical,
-  extractViewport,
-} from "../lib/validators/html.js";
-import {
-  detectFramework,
   getFrameworkRecommendations,
 } from "../lib/validators/framework-detector.js";
 
@@ -282,7 +275,13 @@ export async function validateMetaTags(
     issues: string[];
   }> = [];
 
-  const titleResult = validateTitle(null);
+  // Parse HTML to extract actual meta data
+  const metaTags = extractMetaTagsFromHtml(input.html);
+  const title = extractTitleFromHtml(input.html);
+  const viewport = extractViewportFromHtml(input.html);
+  const canonical = extractCanonicalFromHtml(input.html);
+
+  const titleResult = validateTitle(title);
   issues.push(
     ...titleResult.issues.map((i) => ({
       severity: i.severity,
@@ -297,7 +296,7 @@ export async function validateMetaTags(
     issues: titleResult.issues.map((i) => i.message),
   });
 
-  const descriptionResult = validateDescription([]);
+  const descriptionResult = validateDescription(metaTags);
   issues.push(
     ...descriptionResult.issues.map((i) => ({
       severity: i.severity,
@@ -312,7 +311,7 @@ export async function validateMetaTags(
     issues: descriptionResult.issues.map((i) => i.message),
   });
 
-  const ogResult = validateOpenGraph([]);
+  const ogResult = validateOpenGraph(metaTags);
   issues.push(
     ...ogResult.issues.map((i) => ({
       severity: i.severity,
@@ -327,7 +326,7 @@ export async function validateMetaTags(
     issues: ogResult.issues.map((i) => i.message),
   });
 
-  const twitterResult = validateTwitterCards([]);
+  const twitterResult = validateTwitterCards(metaTags);
   issues.push(
     ...twitterResult.issues.map((i) => ({
       severity: i.severity,
@@ -342,7 +341,7 @@ export async function validateMetaTags(
     issues: twitterResult.issues.map((i) => i.message),
   });
 
-  const viewportResult = validateViewport(null);
+  const viewportResult = validateViewport(viewport);
   issues.push(
     ...viewportResult.issues.map((i) => ({
       severity: i.severity,
@@ -357,7 +356,7 @@ export async function validateMetaTags(
     issues: viewportResult.issues.map((i) => i.message),
   });
 
-  const canonicalResult = validateCanonical(null, input.url);
+  const canonicalResult = validateCanonical(canonical, input.url);
   issues.push(
     ...canonicalResult.issues.map((i) => ({
       severity: i.severity,
@@ -406,6 +405,65 @@ export async function validateMetaTags(
     score: overallScore,
     recommendations,
   };
+}
+
+/**
+ * Synchronous HTML parsers for extracting SEO-relevant data from raw HTML strings.
+ * These complement the HTMLRewriter-based parsers in lib/validators/html.ts
+ * which require a Response object.
+ */
+
+function extractMetaTagsFromHtml(
+  html: string,
+): Array<{ name: string; content: string }> {
+  const tags: Array<{ name: string; content: string }> = [];
+  const metaRegex = /<meta\s+[^>]*>/gi;
+  let match;
+
+  while ((match = metaRegex.exec(html)) !== null) {
+    const tag = match[0];
+    const nameMatch =
+      tag.match(/name=["']([^"']*)["']/i) ||
+      tag.match(/property=["']([^"']*)["']/i);
+    const contentMatch = tag.match(/content=["']([^"']*)["']/i);
+
+    if (nameMatch && contentMatch) {
+      tags.push({ name: nameMatch[1], content: contentMatch[1] });
+    }
+  }
+
+  return tags;
+}
+
+function extractTitleFromHtml(html: string): string | null {
+  const titleMatch = html.match(/<title[^>]*>(.*?)<\/title>/is);
+  return titleMatch ? titleMatch[1].trim() : null;
+}
+
+function extractViewportFromHtml(html: string): string | null {
+  const viewportMatch = html.match(
+    /<meta\s+[^>]*name=["']viewport["'][^>]*content=["']([^"']*)["'][^>]*>/i,
+  );
+  if (viewportMatch) return viewportMatch[1];
+
+  // Also check reversed attribute order
+  const reversed = html.match(
+    /<meta\s+[^>]*content=["']([^"']*)["'][^>]*name=["']viewport["'][^>]*>/i,
+  );
+  return reversed ? reversed[1] : null;
+}
+
+function extractCanonicalFromHtml(html: string): string | null {
+  const canonicalMatch = html.match(
+    /<link\s+[^>]*rel=["']canonical["'][^>]*href=["']([^"']*)["'][^>]*>/i,
+  );
+  if (canonicalMatch) return canonicalMatch[1];
+
+  // Also check reversed attribute order
+  const reversed = html.match(
+    /<link\s+[^>]*href=["']([^"']*)["'][^>]*rel=["']canonical["'][^>]*>/i,
+  );
+  return reversed ? reversed[1] : null;
 }
 
 export const metaTagsInputSchema = {
