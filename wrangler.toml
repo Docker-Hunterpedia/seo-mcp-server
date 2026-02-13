@@ -1,0 +1,58 @@
+name = "seo-validation-server"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Environment configuration
+[vars]
+ENVIRONMENT = "development"
+
+# Build configuration
+[build]
+command = "npm run build"
+
+# Required for version tracking in Sentry
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# KV Namespace for caching validation results
+[[kv_namespaces]]
+binding = "VALIDATION_CACHE"
+id = "validation_cache_dev"
+
+# KV Namespace for rate limiting
+[[kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "rate_limits_dev"
+
+# Cron triggers for scheduled re-validations
+[triggers]
+crons = ["0 */6 * * *"]
+
+# --- Environment overrides ---
+
+[env.staging]
+name = "seo-validation-staging"
+[env.staging.vars]
+ENVIRONMENT = "staging"
+
+[[env.staging.kv_namespaces]]
+binding = "VALIDATION_CACHE"
+id = "validation_cache_staging"
+
+[[env.staging.kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "rate_limits_staging"
+
+[env.production]
+name = "seo-validation-production"
+[env.production.vars]
+ENVIRONMENT = "production"
+
+[[env.production.kv_namespaces]]
+binding = "VALIDATION_CACHE"
+id = "validation_cache_prod"
+
+[[env.production.kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "rate_limits_prod"
