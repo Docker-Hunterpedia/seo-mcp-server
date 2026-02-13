@@ -128,7 +128,7 @@ async function handleMCPRequest(
     );
   }
 
-  const server = createServer();
+  const server = createServer(env);
 
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

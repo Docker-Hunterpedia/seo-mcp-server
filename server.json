@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/server.schema.json",
+  "name": "io.github.opencode/seo-validation-tools",
+  "description": "SEO validation and analysis MCP server providing comprehensive audit tools, best practices documentation, and actionable recommendations",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/opencode/seo-validation-server.git",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "seo-validation-server",
+      "version": "1.0.0",
+      "transport": {
+        "type": "streamablehttp"
+      },
+      "environmentVariables": [
+        {
+          "name": "SENTRY_DSN",
+          "description": "Sentry DSN for error tracking",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "API_AUTH_KEY",
+          "description": "Bearer token for API authentication",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

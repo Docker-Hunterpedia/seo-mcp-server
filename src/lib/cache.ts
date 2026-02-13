@@ -1,4 +1,7 @@
-import type { ValidationResult, CacheEntry } from "../types/validation.types.js";
+import type {
+  ValidationResult,
+  CacheEntry,
+} from "../types/validation.types.js";
 
 // Cache TTL strategy (in milliseconds)
 export const CACHE_TTL = {
@@ -65,9 +68,10 @@ export async function setCachedValidation(
  * Deletes a specific cached validation entry.
  */
 export async function invalidateCache(
-  kv: KVNamespace,
+  kv: KVNamespace | undefined,
   url: string,
   tool: string,
 ): Promise<void> {
+  if (!kv) return;
   await kv.delete(cacheKey(url, tool));
 }
