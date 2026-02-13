@@ -186,19 +186,13 @@ export async function fullSeoAudit(input: {
     })
     .slice(0, 10);
 
-  const scores = {
-    technical: metaResult.score,
-    performance: technicalResult.score,
-    accessibility: accessibilityResult.score,
-  };
-
   const overallScore = Math.floor(
     (metaResult.score +
       structuredDataResult.score +
       technicalResult.score +
       performanceResult.score +
       accessibilityResult.score) /
-      4,
+      5,
   );
 
   return {

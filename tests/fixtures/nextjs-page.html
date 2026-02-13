@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Next.js E-Commerce Store - Premium Products Online</title>
+  <meta name="description" content="Shop premium products at our Next.js powered e-commerce store. Fast delivery, great prices, and an excellent shopping experience with server-side rendering.">
+  <link rel="canonical" href="https://shop.example.com/products">
+  <meta name="next-head-count" content="8">
+
+  <meta property="og:title" content="Next.js E-Commerce Store">
+  <meta property="og:description" content="Shop premium products online.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://shop.example.com/og-image.jpg">
+  <meta property="og:url" content="https://shop.example.com/products">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Next.js E-Commerce Store">
+  <meta name="twitter:description" content="Shop premium products online.">
+  <meta name="twitter:image" content="https://shop.example.com/og-image.jpg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": "Premium Widget",
+    "image": "https://shop.example.com/widget.jpg",
+    "description": "A high-quality premium widget",
+    "brand": {
+      "@type": "Brand",
+      "name": "WidgetCo"
+    },
+    "sku": "WIDGET-001",
+    "offers": {
+      "@type": "Offer",
+      "price": "29.99",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://shop.example.com"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Products",
+        "item": "https://shop.example.com/products"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="__next">
+    <header>
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/cart">Cart</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Premium Products</h1>
+      <section>
+        <h2>Featured Items</h2>
+        <article>
+          <h3>Premium Widget</h3>
+          <img src="/widget.jpg" alt="Premium Widget product photo">
+          <p>A high-quality premium widget for all your needs.</p>
+          <button type="button">Add to Cart</button>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <p>Copyright 2026 Shop Example</p>
+    </footer>
+  </div>
+
+  <script src="/_next/static/chunks/main.js" defer></script>
+  <script src="/_next/static/chunks/pages/_app.js" defer></script>
+</body>
+</html>
