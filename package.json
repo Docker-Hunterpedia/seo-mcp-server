@@ -1,9 +1,23 @@
 {
   "name": "seo-validation-server",
   "version": "1.0.0",
-  "description": "SEO validation MCP server running on Cloudflare Workers",
+  "description": "SEO validation MCP server running on Cloudflare Workers - Professional-grade SEO analysis for AI assistants",
   "type": "module",
   "main": "src/index.ts",
+  "author": {
+    "name": "Oday Bakkour",
+    "email": "contact@oday-bakkour.com",
+    "url": "https://oday-bakkour.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Docker-Hunterpedia/seo-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Docker-Hunterpedia/seo-mcp-server/issues",
+    "email": "contact@oday-bakkour.com"
+  },
+  "homepage": "https://seo-mcp-server.oday-bakkour.com/mcp",
   "scripts": {
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir=dist",
@@ -22,7 +36,18 @@
     "seo",
     "cloudflare-workers",
     "validation",
-    "model-context-protocol"
+    "model-context-protocol",
+    "seo-audit",
+    "seo-tools",
+    "core-web-vitals",
+    "accessibility",
+    "structured-data",
+    "meta-tags",
+    "technical-seo",
+    "pagespeed",
+    "wcag",
+    "edge-computing",
+    "ai-tools"
   ],
   "license": "MIT",
   "dependencies": {
