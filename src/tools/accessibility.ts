@@ -265,7 +265,8 @@ function generateWCAGRecommendations(
 }
 
 export const accessibilityInputSchema = {
-  html: z.string().describe("HTML content to validate"),
+  url: z.string().url().optional().describe("URL to fetch HTML from (alternative to providing html directly)"),
+  html: z.string().optional().describe("HTML content to validate (alternative to providing url)"),
   wcagLevel: z
     .enum(["AA", "AAA"])
     .default("AA")

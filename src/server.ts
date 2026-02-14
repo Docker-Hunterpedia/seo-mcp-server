@@ -29,20 +29,24 @@ import {
 } from "./lib/cache.js";
 import { registerResources } from "./resources/index.js";
 import { registerPrompts } from "./prompts/index.js";
+import type { Env } from "./types/env.js";
 
-export function createServer(): McpServer {
+export function createServer(env: Env): McpServer {
   const server = new McpServer({
     name: "seo-validation",
     version: "1.0.0",
   });
 
+  const kv = env.VALIDATION_CACHE;
+  const apiKey = env.PAGESPEED_API_KEY;
+
   // Register tools
-  registerMetaTagsTool(server);
-  registerStructuredDataTool(server);
-  registerTechnicalSeoTool(server);
-  registerPerformanceTool(server);
+  registerMetaTagsTool(server, kv);
+  registerStructuredDataTool(server, kv);
+  registerTechnicalSeoTool(server, kv);
+  registerPerformanceTool(server, apiKey);
   registerAccessibilityTool(server);
-  registerFullAuditTool(server);
+  registerFullAuditTool(server, apiKey);
 
   // Register resources (best practices documentation)
   registerResources(server);
@@ -53,7 +57,7 @@ export function createServer(): McpServer {
   return server;
 }
 
-function registerMetaTagsTool(server: McpServer): void {
+function registerMetaTagsTool(server: McpServer, kv?: KVNamespace): void {
   server.tool(
     "validate_meta_tags",
     "Validate and analyze meta tags including title, description, Open Graph, Twitter Cards, and viewport. Provides framework-specific recommendations.",
@@ -62,7 +66,7 @@ function registerMetaTagsTool(server: McpServer): void {
       return withSentryCapture("validate_meta_tags", url, async () => {
         try {
           const cached = await getCachedValidation(
-            undefined,
+            kv,
             url,
             "validate_meta_tags",
           );
@@ -88,7 +92,7 @@ function registerMetaTagsTool(server: McpServer): void {
           });
 
           await setCachedValidation(
-            undefined,
+            kv,
             url,
             "validate_meta_tags",
             result,
@@ -109,7 +113,7 @@ function registerMetaTagsTool(server: McpServer): void {
   );
 }
 
-function registerStructuredDataTool(server: McpServer): void {
+function registerStructuredDataTool(server: McpServer, kv?: KVNamespace): void {
   server.tool(
     "validate_structured_data",
     "Validate JSON-LD and Schema.org structured data for rich snippet eligibility. Checks required properties, data types, and Google Rich Results compatibility.",
@@ -118,7 +122,7 @@ function registerStructuredDataTool(server: McpServer): void {
       return withSentryCapture("validate_structured_data", url, async () => {
         try {
           const cached = await getCachedValidation(
-            undefined,
+            kv,
             url,
             "validate_structured_data",
           );
@@ -144,7 +148,7 @@ function registerStructuredDataTool(server: McpServer): void {
           });
 
           await setCachedValidation(
-            undefined,
+            kv,
             url,
             "validate_structured_data",
             result,
@@ -165,7 +169,7 @@ function registerStructuredDataTool(server: McpServer): void {
   );
 }
 
-function registerTechnicalSeoTool(server: McpServer): void {
+function registerTechnicalSeoTool(server: McpServer, kv?: KVNamespace): void {
   server.tool(
     "technical_seo_audit",
     "Comprehensive technical SEO audit including robots.txt, sitemap, canonicals, HTTP headers, hreflang, and HTTPS validation.",
@@ -184,7 +188,7 @@ function registerTechnicalSeoTool(server: McpServer): void {
       return withSentryCapture("technical_seo_audit", url, async () => {
         try {
           const cached = await getCachedValidation(
-            undefined,
+            kv,
             url,
             "technical_seo_audit",
           );
@@ -214,7 +218,7 @@ function registerTechnicalSeoTool(server: McpServer): void {
           });
 
           await setCachedValidation(
-            undefined,
+            kv,
             url,
             "technical_seo_audit",
             result,
@@ -235,7 +239,7 @@ function registerTechnicalSeoTool(server: McpServer): void {
   );
 }
 
-function registerPerformanceTool(server: McpServer): void {
+function registerPerformanceTool(server: McpServer, apiKey?: string): void {
   server.tool(
     "validate_performance",
     "Analyze Core Web Vitals (LCP, INP, CLS, TTFB) using PageSpeed Insights API. Provides optimization recommendations for both mobile and desktop.",
@@ -243,7 +247,7 @@ function registerPerformanceTool(server: McpServer): void {
     async ({ url, strategy }, _extra) => {
       return withSentryCapture("validate_performance", url, async () => {
         try {
-          const result = await validatePerformance({ url, strategy });
+          const result = await validatePerformance({ url, strategy, apiKey });
 
           return {
             content: [
@@ -262,13 +266,24 @@ function registerPerformanceTool(server: McpServer): void {
 function registerAccessibilityTool(server: McpServer): void {
   server.tool(
     "validate_accessibility",
-    "WCAG 2.1 accessibility audit including semantic HTML, ARIA attributes, heading structure, alt text, form labels, and link text.",
+    "WCAG 2.1 accessibility audit including semantic HTML, ARIA attributes, heading structure, alt text, form labels, and link text. Accepts either a URL (fetches HTML automatically) or raw HTML content.",
     accessibilityInputSchema,
-    async ({ html, wcagLevel }, _extra) => {
-      const url = "html_content_provided";
-      return withSentryCapture("validate_accessibility", url, async () => {
+    async ({ url, html, wcagLevel }, _extra) => {
+      const sentryUrl = url || "html_content_provided";
+      return withSentryCapture("validate_accessibility", sentryUrl, async () => {
         try {
-          const result = await validateAccessibility({ html, wcagLevel });
+          let htmlContent: string;
+
+          if (url) {
+            const response = await safeFetch(url);
+            htmlContent = await response.text();
+          } else if (html) {
+            htmlContent = html;
+          } else {
+            return toolError("Either 'url' or 'html' parameter is required");
+          }
+
+          const result = await validateAccessibility({ html: htmlContent, wcagLevel });
 
           return {
             content: [
@@ -277,14 +292,14 @@ function registerAccessibilityTool(server: McpServer): void {
             ],
           };
         } catch (error) {
-          return handleToolError(error, url);
+          return handleToolError(error, sentryUrl);
         }
       });
     },
   );
 }
 
-function registerFullAuditTool(server: McpServer): void {
+function registerFullAuditTool(server: McpServer, apiKey?: string): void {
   server.tool(
     "full_seo_audit",
     "Run a comprehensive SEO audit combining meta tags, structured data, technical SEO, performance, and accessibility. Returns prioritized recommendations.",
@@ -304,6 +319,7 @@ function registerFullAuditTool(server: McpServer): void {
             includePerformance,
             includeAccessibility,
             includeTechnical,
+            apiKey,
           });
 
           return {
@@ -322,18 +338,27 @@ function registerFullAuditTool(server: McpServer): void {
 
 function formatMetaTagsReport(result: any, cached: boolean): string {
   const status = cached ? "[CACHED] " : "";
+  const checks = result.checks || [];
+  const framework = result.framework || "auto";
+
+  const checksReport = checks.length > 0
+    ? checks
+        .map(
+          (check: any) => `
+${check.name}: ${check.passed ? "PASS" : "FAIL"} (${check.score}/100)
+${(check.issues || []).map((issue: string) => `  - ${issue}`).join("\n")}`,
+        )
+        .join("\n")
+    : result.issues
+        .map((issue: any) => `  - [${issue.severity.toUpperCase()}] ${issue.message}`)
+        .join("\n");
+
   return `${status}Meta Tags Validation Report
 ${"=".repeat(50)}
 Score: ${result.score}/100
-Framework: ${result.framework}
+Framework: ${framework}
 
-${result.checks
-  .map(
-    (check: any) => `
-${check.name}: ${check.passed ? "PASS" : "FAIL"} (${check.score}/100)
-${check.issues.map((issue: string) => `  - ${issue}`).join("\n")}`,
-  )
-  .join("\n")}
+${checksReport}
 
 Recommendations (${result.recommendations.length}):
 ${result.recommendations.map((rec: any) => `  [${rec.priority.toUpperCase()}] ${rec.message}`).join("\n")}
@@ -374,12 +399,13 @@ ${result.recommendations.map((rec: any) => `  [${rec.priority.toUpperCase()}] ${
 }
 
 function formatPerformanceReport(result: any): string {
+  const score = typeof result.score === "object"
+    ? result.score
+    : { performance: result.score / 100, accessibility: 0, bestPractices: 0, seo: 0 };
+
   return `Performance Validation Report
 ${"=".repeat(50)}
-Performance Score: ${Math.round(result.score.performance * 100)}%
-Accessibility Score: ${Math.round(result.score.accessibility * 100)}%
-Best Practices Score: ${Math.round(result.score.bestPractices * 100)}%
-SEO Score: ${Math.round(result.score.seo * 100)}%
+Score: ${result.score}/100
 
 Core Web Vitals:
 ${result.issues.map((issue: any) => `- [${issue.severity.toUpperCase()}] ${issue.message}`).join("\n")}

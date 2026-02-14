@@ -16,10 +16,15 @@ export async function withSentryCapture<T>(
       name: validationType,
     },
     async () => {
-      Sentry.setTags({
+      const tags: Record<string, string> = {
         validation_type: validationType,
-        url_domain: new URL(url).hostname,
-      });
+      };
+      try {
+        tags.url_domain = new URL(url).hostname;
+      } catch {
+        tags.url_domain = "inline_content";
+      }
+      Sentry.setTags(tags);
 
       try {
         const result = await fn();

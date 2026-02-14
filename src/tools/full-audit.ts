@@ -38,6 +38,7 @@ export async function fullSeoAudit(input: {
   includePerformance: boolean;
   includeAccessibility: boolean;
   includeTechnical: boolean;
+  apiKey?: string;
 }): Promise<FullAuditResult> {
   const framework = await detectFramework(input.html);
 
@@ -81,6 +82,7 @@ export async function fullSeoAudit(input: {
     performanceResult = await validatePerformance({
       url: input.url,
       strategy: "mobile",
+      apiKey: input.apiKey,
     });
   } else {
     performanceResult = {

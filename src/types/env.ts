@@ -5,7 +5,7 @@ export interface Env {
 
   // Secrets
   SENTRY_DSN: string;
-  API_AUTH_KEY: string;
+  PAGESPEED_API_KEY?: string;
 
   // Variables
   ENVIRONMENT: string;

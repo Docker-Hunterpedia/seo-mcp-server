@@ -22,13 +22,6 @@ export class RateLimitError extends Error {
   }
 }
 
-export class AuthenticationError extends Error {
-  constructor(message: string = "Unauthorized") {
-    super(message);
-    this.name = "AuthenticationError";
-  }
-}
-
 export class ValidationError extends Error {
   constructor(message: string) {
     super(message);
