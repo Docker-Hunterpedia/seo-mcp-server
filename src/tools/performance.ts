@@ -10,6 +10,28 @@ interface CoreWebVital {
   issues: Array<{ severity: IssueSeverity; message: string }>;
 }
 
+/**
+ * Safely extract a numeric value from a PageSpeed audit entry.
+ * Prefers `numericValue` (always a number in ms or unitless),
+ * falls back to parsing `displayValue` (a string like "1.2 s" or "320 ms"),
+ * and finally defaults to the provided fallback.
+ */
+function getNumericValue(audit: Record<string, any>, fallback: number = 0): number {
+  if (typeof audit.numericValue === "number") {
+    return audit.numericValue;
+  }
+  if (typeof audit.displayValue === "number") {
+    return audit.displayValue;
+  }
+  if (typeof audit.displayValue === "string") {
+    const parsed = parseFloat(audit.displayValue);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return fallback;
+}
+
 export async function validatePerformance(input: { url: string; strategy: "mobile" | "desktop"; apiKey?: string }): Promise<ValidationResult> {
   const issues: Array<{ severity: IssueSeverity; message: string; element?: string }> = [];
   const recommendations: Array<{ priority: RecommendationPriority; category: ValidationCategory; message: string; impact: string; howToFix: string }> = [];
@@ -25,7 +47,19 @@ export async function validatePerformance(input: { url: string; strategy: "mobil
     });
 
     if (!response.ok) {
-      issues.push({ severity: "critical", message: "Failed to fetch PageSpeed Insights: " + response.statusText });
+      const statusCode = response.status;
+      let hint = "Try again later or use Google's PageSpeed Insights tool directly";
+      if (statusCode === 403) {
+        hint = input.apiKey
+          ? "API key may have restrictions (referrer, IP). Check Google Cloud Console API key settings"
+          : "Set a PAGESPEED_API_KEY secret to avoid rate-limit rejections from server IPs";
+      } else if (statusCode === 400) {
+        hint = "The URL may be unreachable by Google or incorrectly formatted";
+      } else if (statusCode === 429) {
+        hint = "API quota exceeded. Set a PAGESPEED_API_KEY secret for higher limits, or try again later";
+      }
+
+      issues.push({ severity: "critical", message: "PageSpeed Insights API returned " + statusCode + " " + response.statusText });
       return {
         passed: false,
         issues: issues.map((i) => ({ severity: i.severity, message: i.message, element: "PageSpeed Insights" })),
@@ -34,9 +68,9 @@ export async function validatePerformance(input: { url: string; strategy: "mobil
         recommendations: [{
           priority: "high",
           category: "performance" as ValidationCategory,
-          message: "PageSpeed Insights API is temporarily unavailable",
+          message: "PageSpeed Insights API error (" + statusCode + ")",
           impact: "Unable to analyze performance metrics",
-          howToFix: "Try again later or use Google's PageSpeed Insights tool directly",
+          howToFix: hint,
         }],
       };
     }
@@ -45,11 +79,10 @@ export async function validatePerformance(input: { url: string; strategy: "mobil
     const lighthouseResult = data.lighthouseResult;
     const loadingExperience = data.loadingExperience;
     const audits = lighthouseResult?.audits || {};
-    const metrics = lighthouseResult?.audits || {};
 
     const cwv = {
       lcp: analyzeLCP(audits),
-      inp: analyzeINP(metrics, loadingExperience),
+      inp: analyzeINP(audits, loadingExperience),
       cls: analyzeCLS(audits),
       ttfb: analyzeTTFB(audits),
     };
@@ -67,24 +100,25 @@ export async function validatePerformance(input: { url: string; strategy: "mobil
     issues.push(...cwv.ttfb.issues.map((i) => ({ ...i, element: "TTFB" })));
 
     const overallCWVScore = Math.floor((cwv.lcp.score + cwv.inp.score + cwv.cls.score + cwv.ttfb.score) / 4);
-    const overallScore = Math.floor((scores.performance + overallCWVScore) / 2);
+    const lighthousePerf = Math.round(scores.performance * 100);
+    const overallScore = Math.floor((lighthousePerf + overallCWVScore) / 2);
 
     const cwvRecommendations = generatePerformanceRecommendations(cwv, audits);
     recommendations.push(...cwvRecommendations);
 
-    if (scores.performance < 50) {
+    if (lighthousePerf < 50) {
       recommendations.push({
         priority: "high",
         category: "performance" as ValidationCategory,
-        message: "Performance score is low (" + Math.round(scores.performance * 100) + "%)",
+        message: "Performance score is low (" + lighthousePerf + "%)",
         impact: "Poor user experience and search rankings",
         howToFix: "Focus on Core Web Vitals optimization and resource loading",
       });
-    } else if (scores.performance < 80) {
+    } else if (lighthousePerf < 80) {
       recommendations.push({
         priority: "medium",
         category: "performance" as ValidationCategory,
-        message: "Performance score needs improvement (" + Math.round(scores.performance * 100) + "%)",
+        message: "Performance score needs improvement (" + lighthousePerf + "%)",
         impact: "Suboptimal user experience",
         howToFix: "Optimize resources and reduce JavaScript blocking time",
       });
@@ -117,32 +151,32 @@ export async function validatePerformance(input: { url: string; strategy: "mobil
 
 function analyzeLCP(audits: Record<string, any>): CoreWebVital {
   const lcpAudit = audits["largest-contentful-paint"] || {};
-  const displayValue = lcpAudit.displayValue || 0;
+  // numericValue is in milliseconds
+  const valueMs = getNumericValue(lcpAudit);
 
   const issues: Array<{ severity: IssueSeverity; message: string }> = [];
   let status: "good" | "needs-improvement" | "poor" = "good";
   let cwvScore = 100;
 
-  if (displayValue > 2500) {
+  const valueSec = valueMs / 1000;
+
+  if (valueMs > 2500) {
     status = "poor";
-    const lcpMsg = "LCP is " + Math.round(displayValue / 1000) + "s, should be < 2.5s";
-    issues.push({ severity: "critical", message: lcpMsg });
+    issues.push({ severity: "critical", message: "LCP is " + valueSec.toFixed(1) + "s, should be < 2.5s" });
     cwvScore = 20;
-  } else if (displayValue > 1800) {
+  } else if (valueMs > 1800) {
     status = "needs-improvement";
-    const lcpMsg = "LCP is " + Math.round(displayValue / 1000) + "s, target is < 1.8s for excellent";
-    issues.push({ severity: "warning", message: lcpMsg });
+    issues.push({ severity: "warning", message: "LCP is " + valueSec.toFixed(1) + "s, target is < 1.8s for excellent" });
     cwvScore = 60;
-  } else {
-    cwvScore = 100;
   }
 
-  return { name: "LCP (Largest Contentful Paint)", value: Math.round(displayValue / 1000), status, target: 2.5, score: cwvScore, issues };
+  return { name: "LCP (Largest Contentful Paint)", value: parseFloat(valueSec.toFixed(1)), status, target: 2.5, score: cwvScore, issues };
 }
 
-function analyzeINP(metrics: Record<string, any>, loadingExperience: any): CoreWebVital {
-  const inpAudit = metrics.interactive || {};
-  const displayValue = inpAudit.displayValue || 0;
+function analyzeINP(audits: Record<string, any>, loadingExperience: any): CoreWebVital {
+  const inpAudit = audits["interactive"] || {};
+  // numericValue is in milliseconds
+  const valueMs = getNumericValue(inpAudit);
 
   const issues: Array<{ severity: IssueSeverity; message: string }> = [];
   let status: "good" | "needs-improvement" | "poor" = "good";
@@ -150,73 +184,65 @@ function analyzeINP(metrics: Record<string, any>, loadingExperience: any): CoreW
 
   const overall = loadingExperience?.overall_category || "UNKNOWN";
 
-  if (overall === "SLOW" || displayValue > 200) {
+  if (overall === "SLOW" || valueMs > 200) {
     status = "poor";
-    const inpMsg1 = "INP is " + Math.round(displayValue) + "ms, should be < 200ms";
-    issues.push({ severity: "critical", message: inpMsg1 });
+    issues.push({ severity: "critical", message: "INP is " + Math.round(valueMs) + "ms, should be < 200ms" });
     cwvScore = 20;
-  } else if (overall === "NEEDS_IMPROVEMENT" || displayValue > 100) {
-    const inpMsg2 = "INP is " + Math.round(displayValue) + "ms, target is < 100ms for excellent";
+  } else if (overall === "NEEDS_IMPROVEMENT" || valueMs > 100) {
     status = "needs-improvement";
-    issues.push({ severity: "warning", message: inpMsg2 });
+    issues.push({ severity: "warning", message: "INP is " + Math.round(valueMs) + "ms, target is < 100ms for excellent" });
     cwvScore = 60;
-  } else {
-    cwvScore = 100;
   }
 
-  return { name: "INP (Interaction to Next Paint)", value: Math.round(displayValue), status, target: 200, score: cwvScore, issues };
+  return { name: "INP (Interaction to Next Paint)", value: Math.round(valueMs), status, target: 200, score: cwvScore, issues };
 }
 
 function analyzeCLS(audits: Record<string, any>): CoreWebVital {
   const clsAudit = audits["cumulative-layout-shift"] || {};
-  const displayValue = clsAudit.displayValue || 0;
+  // CLS numericValue is unitless (e.g. 0.003)
+  const value = getNumericValue(clsAudit);
 
   const issues: Array<{ severity: IssueSeverity; message: string }> = [];
   let status: "good" | "needs-improvement" | "poor" = "good";
   let cwvScore = 100;
 
-  const clsMsg = "CLS is " + displayValue.toFixed(3) + ", should be < 0.1";
-  if (displayValue > 0.25) {
+  if (value > 0.25) {
     status = "poor";
-    issues.push({ severity: "critical", message: clsMsg });
+    issues.push({ severity: "critical", message: "CLS is " + value.toFixed(3) + ", should be < 0.1" });
     cwvScore = 20;
-  } else if (displayValue > 0.1) {
-    const clsMsg2 = "CLS is " + displayValue.toFixed(3) + ", target is < 0.05 for excellent";
+  } else if (value > 0.1) {
     status = "needs-improvement";
-    issues.push({ severity: "warning", message: clsMsg2 });
+    issues.push({ severity: "warning", message: "CLS is " + value.toFixed(3) + ", target is < 0.05 for excellent" });
     cwvScore = 60;
-  } else if (displayValue > 0.05) {
+  } else if (value > 0.05) {
     cwvScore = 80;
-  } else {
-    cwvScore = 100;
   }
 
-  return { name: "CLS (Cumulative Layout Shift)", value: parseFloat(displayValue.toFixed(3)), status, target: 0.1, score: cwvScore, issues };
+  return { name: "CLS (Cumulative Layout Shift)", value: parseFloat(value.toFixed(3)), status, target: 0.1, score: cwvScore, issues };
 }
 
 function analyzeTTFB(audits: Record<string, any>): CoreWebVital {
   const ttfbAudit = audits["server-response-time"] || {};
-  const displayValue = ttfbAudit.displayValue || 0;
+  // numericValue is in milliseconds
+  const valueMs = getNumericValue(ttfbAudit);
 
   const issues: Array<{ severity: IssueSeverity; message: string }> = [];
   let status: "good" | "needs-improvement" | "poor" = "good";
   let cwvScore = 100;
 
-  if (displayValue > 1800) {
+  if (valueMs > 1800) {
     status = "poor";
-    issues.push({ severity: "critical", message: "TTFB is " + Math.round(displayValue) + "ms, should be < 800ms" });
+    issues.push({ severity: "critical", message: "TTFB is " + Math.round(valueMs) + "ms, should be < 800ms" });
     cwvScore = 20;
-  } else if (displayValue > 800) {
+  } else if (valueMs > 800) {
     status = "needs-improvement";
-    issues.push({ severity: "warning", message: "TTFB is " + Math.round(displayValue) + "ms, target is < 400ms for excellent" });
+    issues.push({ severity: "warning", message: "TTFB is " + Math.round(valueMs) + "ms, target is < 400ms for excellent" });
     cwvScore = 60;
-  } else if (displayValue > 400) {
+  } else if (valueMs > 400) {
     cwvScore = 80;
-  } else {
-    cwvScore = 100;
   }
 
-  return { name: "TTFB (Time to First Byte)", value: Math.round(displayValue), status, target: 800, score: cwvScore, issues };
+  return { name: "TTFB (Time to First Byte)", value: Math.round(valueMs), status, target: 800, score: cwvScore, issues };
 }
 
 function generatePerformanceRecommendations(cwv: { lcp: CoreWebVital; inp: CoreWebVital; cls: CoreWebVital; ttfb: CoreWebVital }, audits: Record<string, any>): Array<{ priority: RecommendationPriority; category: ValidationCategory; message: string; impact: string; howToFix: string }> {
