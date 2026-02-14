@@ -15,12 +15,12 @@ binding = "CF_VERSION_METADATA"
 # KV Namespace for caching validation results
 [[kv_namespaces]]
 binding = "VALIDATION_CACHE"
-id = "validation_cache_dev"
+id = "fe9cb9f2df3444a68466d18c9059ed34"
 
 # KV Namespace for rate limiting
 [[kv_namespaces]]
 binding = "RATE_LIMITS"
-id = "rate_limits_dev"
+id = "8b2b9229fd92435dafbbd93c73a7bf0c"
 
 # Cron triggers for scheduled re-validations
 [triggers]
@@ -35,11 +35,11 @@ ENVIRONMENT = "staging"
 
 [[env.staging.kv_namespaces]]
 binding = "VALIDATION_CACHE"
-id = "validation_cache_staging"
+id = "fe9cb9f2df3444a68466d18c9059ed34"
 
 [[env.staging.kv_namespaces]]
 binding = "RATE_LIMITS"
-id = "rate_limits_staging"
+id = "8b2b9229fd92435dafbbd93c73a7bf0c"
 
 [env.production]
 name = "seo-validation-production"
@@ -48,8 +48,8 @@ ENVIRONMENT = "production"
 
 [[env.production.kv_namespaces]]
 binding = "VALIDATION_CACHE"
-id = "validation_cache_prod"
+id = "fe9cb9f2df3444a68466d18c9059ed34"
 
 [[env.production.kv_namespaces]]
 binding = "RATE_LIMITS"
-id = "rate_limits_prod"
+id = "8b2b9229fd92435dafbbd93c73a7bf0c"

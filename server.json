@@ -24,9 +24,9 @@
           "format": "string"
         },
         {
-          "name": "API_AUTH_KEY",
-          "description": "Bearer token for API authentication",
-          "isRequired": true,
+          "name": "PAGESPEED_API_KEY",
+          "description": "Google PageSpeed Insights API key for performance analysis (optional, works without key at lower rate limits)",
+          "isRequired": false,
           "isSecret": true,
           "format": "string"
         }

@@ -10,12 +10,15 @@ interface CoreWebVital {
   issues: Array<{ severity: IssueSeverity; message: string }>;
 }
 
-export async function validatePerformance(input: { url: string; strategy: "mobile" | "desktop" }): Promise<ValidationResult> {
+export async function validatePerformance(input: { url: string; strategy: "mobile" | "desktop"; apiKey?: string }): Promise<ValidationResult> {
   const issues: Array<{ severity: IssueSeverity; message: string; element?: string }> = [];
   const recommendations: Array<{ priority: RecommendationPriority; category: ValidationCategory; message: string; impact: string; howToFix: string }> = [];
 
   try {
-    const psiUrl = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=" + encodeURIComponent(input.url) + "&strategy=" + input.strategy + "&key=AIzaSyBO_4k-ZCpSP1Y-j2g9Q";
+    let psiUrl = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=" + encodeURIComponent(input.url) + "&strategy=" + input.strategy;
+    if (input.apiKey) {
+      psiUrl += "&key=" + input.apiKey;
+    }
 
     const response = await fetch(psiUrl, {
       headers: { "User-Agent": "SEO-Validation-MCP/1.0" },
