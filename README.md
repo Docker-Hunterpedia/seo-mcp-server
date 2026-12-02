@@ -9,7 +9,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange.svg)](https://workers.cloudflare.com/)
 [![MCP](https://img.shields.io/badge/MCP-1.0-green.svg)](https://modelcontextprotocol.io/)
 
-**[Live Demo](https://seo-mcp-server.oday-bakkour.com/mcp)** | **[Documentation](#features)** | **[Quick Start](#quick-start)** | **[Contributing](#contributing)**
+**[Live Demo](https://seo-mcp-server.oday-bakkour.com/mcp)** | **[Project page](https://oday-bakkour.com/projects/seo-mcp-server-project)** | **[Documentation](#features)** | **[Quick Start](#quick-start)** | **[Contributing](#contributing)**
 
 </div>
 
